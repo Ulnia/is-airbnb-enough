@@ -5,6 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Is Airbnb enough? A 30-day check for hosts</title>
 <meta name="description" content="See how many nights your costs are covered if Airbnb bookings stop for 30 days, and get a plan for the month.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ulnia.github.io/is-airbnb-enough/">
+<meta property="og:title" content="Is Airbnb enough?">
+<meta property="og:description" content="See how many days your place would last without Airbnb, and get a plan for the month.">
+<meta property="og:image" content="https://ulnia.github.io/is-airbnb-enough/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A sunlit rental room with a yellow suitcase and a sea view">
+<meta name="twitter:card" content="summary_large_image">
 <style>
   :root { --wall: #2b0c13; --light: #fff0d8; color-scheme: dark; }
   * { box-sizing: border-box; }
@@ -117,7 +126,7 @@
 </main>
 <footer>
   <p>An independent project, not affiliated with or endorsed by Airbnb or Lodgify. The Lodgify link is unpaid, and other booking page builders exist. A rough estimate that spreads income and costs evenly, not financial advice.</p>
-  <p>Your figures stay in your browser unless you share the link. <span id="counting" hidden>Visits and button clicks are counted with GoatCounter, without cookies.</span></p>
+  <p>Your figures stay in your browser unless you share the link. <span id="counting" hidden>Visits and button clicks are counted with GoatCounter, without cookies, along with browser, system, country, screen size and the site or link you came from.</span></p>
 </footer>
 
 <script src="room.js"></script>
@@ -251,7 +260,8 @@ form.onsubmit = (event) => {
 };
 
 $("share-plan").onclick = async () => {
-  const url = `${location.href.split("#")[0]}#${encode(current)}`;
+  // Leave out ?utm_source and similar, so a co-host is not counted under the host's source.
+  const url = `${location.href.split(/[?#]/)[0]}#${encode(current)}`;
   try {
     if (navigator.share) await navigator.share({ title: "Our 30 days without Airbnb", url });
     else {
