@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Is Airbnb enough? A 30-day check for hosts</title>
+<meta name="description" content="See how many nights your costs are covered if Airbnb bookings stop for 30 days, and get a plan for the month.">
+<style>
+  :root { --wall: #2b0c13; --light: #fff0d8; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--wall); color: var(--light); font: 1.2rem/1.45 Optima, Candara, "Noto Sans", sans-serif; font-variant-numeric: lining-nums; }
+  #room { position: fixed; inset: 0; width: 100%; height: 100%; }
+  main, footer { position: relative; width: 40vw; max-width: 40rem; margin-left: clamp(1.25rem, 4vw, 5rem); }
+  h1 { font-size: clamp(3.4rem, 7.6vw, 8rem); line-height: .88; letter-spacing: -.035em; margin: 0; padding: 9svh 0 1.5rem; }
+  h2 { font-size: clamp(2rem, 3.6vw, 3.8rem); line-height: 1; letter-spacing: -.02em; margin: 0 0 1rem; text-wrap: balance; }
+  p { margin: 0 0 1.25rem; max-width: 34em; }
+  [hidden] { display: none !important; }
+
+  form { font-size: 1.45rem; line-height: 1.95; padding: 1rem 0 12svh; }
+  input, select { font: inherit; line-height: 1.2; color: inherit; background: var(--wall); border: 0; border-bottom: 2px solid; border-radius: 0; padding: .1em .25em; }
+  input[type=number] { width: 5em; appearance: textfield; }
+  input::-webkit-inner-spin-button { appearance: none; }
+  #share { width: 3em; }
+  button, .button { display: inline-block; font: inherit; font-size: 1.2rem; line-height: 1.3; font-weight: bold; color: var(--wall); background: var(--light); border: 0; padding: .8rem 1.2rem; text-decoration: none; cursor: pointer; }
+  button:hover, .button:hover { background: #fff; }
+  :focus-visible { outline: 3px solid var(--light); outline-offset: 3px; }
+
+  .month main { width: min(60vw, 66rem); max-width: none; margin-left: clamp(1rem, 2vw, 3rem); }
+  .month footer { margin-left: clamp(1rem, 2vw, 3rem); }
+  .month h1 { font-size: 2.6rem; padding: 1.5rem 0 1rem; }
+  #cards { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: auto 1fr 1fr; gap: 4px; min-height: calc(100svh - 6.5rem); }
+  #cards > * { background: rgb(43 12 19 / .93); padding: 1.1rem; display: flex; flex-direction: column; align-items: flex-start; }
+  #cards h2 { font-size: 1.5rem; line-height: 1.1; letter-spacing: -.01em; margin-bottom: .6rem; }
+  #cards p { font-size: 1.05rem; line-height: 1.35; margin: 0 0 .7rem; }
+  #cards .figure p { margin: 0; }
+  #cards button, #cards .button { font-size: 1.05rem; padding: .55rem .8rem; margin-top: auto; }
+  #cards .figure h2 { font-size: clamp(2.2rem, 3.6vw, 3.6rem); line-height: .95; letter-spacing: -.03em; }
+  #cards .verdict { background: var(--light); color: var(--wall); }
+  #verdict { outline: none; }
+  #day { font-variant-numeric: lining-nums tabular-nums; }
+  #slider { width: 100%; margin: auto 0 .4rem; padding: 0; border: 0; background: none; accent-color: var(--light); }
+  #link { width: 100%; font-size: 1rem; }
+  #edit { background: none; color: inherit; border-bottom: 2px solid; padding: 0; font-size: 1.1rem; font-weight: normal; }
+  .month #top { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+  footer { font-size: 1rem; padding: 2rem 0 3rem; }
+
+  @media (max-width: 62rem) {
+    #room { position: relative; display: block; height: 44svh; }
+    .month #room { position: sticky; inset: 0 0 auto; z-index: 1; height: 30svh; }
+    main, .month main, footer, .month footer { width: auto; max-width: none; margin: 0 1rem; }
+    h1 { padding-top: 1.75rem; }
+    .month h1 { font-size: 1.6rem; padding: .8rem 0; }
+    form { padding-bottom: 2rem; }
+    #cards { min-height: 0; grid-template-rows: none; }
+  }
+  /* Three columns of text can't be read on a phone: the figures stay in a row, the steps pair up. */
+  @media (max-width: 40rem) {
+    #cards { grid-template-columns: repeat(6, 1fr); }
+    #cards > * { grid-column: span 3; padding: .8rem; }
+    #cards > .figure { grid-column: span 2; }
+    #cards > .wide { grid-column: span 6; }
+    #cards h2 { font-size: 1.2rem; }
+    #cards .figure h2 { font-size: 1.75rem; }
+    #cards p { font-size: 1rem; }
+    #cards button, #cards .button { margin-top: .8rem; }
+  }
+</style>
+</head>
+<body>
+<canvas id="room" aria-hidden="true"></canvas>
+<main>
+  <div id="top">
+    <h1>Is Airbnb enough?</h1>
+    <button type="button" id="edit" hidden>Change my figures</button>
+  </div>
+  <p id="intro">Picture 30 days with no Airbnb bookings. Would the rest keep your place running?</p>
+
+  <form id="form">
+    <p>
+      <label for="income">In a usual month I take</label>
+      <select id="currency" name="currency" aria-label="Currency"><option value="EUR">€</option><option value="GBP">£</option><option value="USD">$</option></select>
+      <input id="income" name="income" type="number" min="0" max="10000000" step="any" inputmode="decimal" required>,
+      <label for="share">and Airbnb brings in</label>
+      <input id="share" name="share" type="number" min="0" max="100" step="any" inputmode="decimal" required aria-describedby="share-unit"><span id="share-unit">% of it.</span>
+      <label for="costs">The place costs me</label>
+      <input id="costs" name="costs" type="number" min="0" max="10000000" step="any" inputmode="decimal" required> a month to run.
+    </p>
+    <p>
+      I <select name="page" aria-label="Do you have your own booking page?" required><option value="">…</option><option value="y">have</option><option value="n">don't have</option></select> my own booking page,
+      <select name="guests" aria-label="Do you have past guests who agreed to hear from you?" required><option value="">…</option><option value="y">have</option><option value="n">don't have</option></select> past guests I may write to, and
+      <select name="other" aria-label="Are you listed on another platform?" required><option value="">…</option><option value="y">am</option><option value="n">am not</option></select> listed anywhere else.
+    </p>
+    <button>Take Airbnb away</button>
+  </form>
+
+  <div id="cards" hidden>
+    <section class="figure verdict"><h2 id="verdict" tabindex="-1"></h2><p id="verdict-note"></p></section>
+    <section class="figure"><h2 id="left"></h2><p id="left-note"></p></section>
+    <section class="figure"><h2 id="balance"></h2><p id="balance-note"></p></section>
+    <section class="wide" id="month">
+      <h2 id="day"></h2>
+      <p>Drag to see the light last as long as the money does.</p>
+      <input id="slider" type="range" min="1" max="30" value="1" aria-label="Day of the month">
+    </section>
+    <section class="wide" id="send">
+      <h2>Does someone run the place with you?</h2>
+      <p id="status" role="status">The link holds your figures, so anyone who has it can read them.</p>
+      <input id="link" aria-label="Link to this plan" readonly hidden>
+      <button type="button" id="share-plan">Send them this plan</button>
+    </section>
+    <section class="wide" id="shared" hidden>
+      <h2>This is someone else's plan</h2>
+      <p>The figures are theirs. See how long yours would last.</p>
+      <button type="button" id="own">Check my own place</button>
+    </section>
+  </div>
+</main>
+<footer>
+  <p>An independent project, not affiliated with or endorsed by Airbnb or Lodgify. The Lodgify link is unpaid, and other booking page builders exist. A rough estimate that spreads income and costs evenly, not financial advice.</p>
+  <p>Your figures stay in your browser unless you share the link. <span id="counting" hidden>Visits and button clicks are counted with GoatCounter, without cookies.</span></p>
+</footer>
+
+<script src="room.js"></script>
+<script src="plan.js"></script>
+<script>
+// Your GoatCounter code: "mycode" for mycode.goatcounter.com. Empty means nothing is counted.
+const GOATCOUNTER = "is-airbnb-enough";
+
+const $ = (id) => document.getElementById(id);
+const form = $("form");
+let current = null;
+
+const waiting = [];
+function track(name) {
+  if (!GOATCOUNTER) return;
+  if (window.goatcounter?.count) window.goatcounter.count({ path: name, title: name, event: true });
+  else waiting.push(name);
+}
+if (GOATCOUNTER) {
+  $("counting").hidden = false;
+  const script = document.createElement("script");
+  script.src = "https://gc.zgo.at/count.js";
+  script.dataset.goatcounter = `https://${GOATCOUNTER}.goatcounter.com/count`;
+  script.onload = () => waiting.splice(0).forEach(track);
+  document.head.append(script);
+}
+
+const draw = createRoom($("room"));
+if (!draw) $("room").hidden = true;
+$("room").addEventListener("webglcontextlost", () => { $("room").hidden = true; });
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+const target = { time: 0, x: 0, y: 0 };
+const shown = { ...target };
+let frame = 0;
+
+function render() {
+  frame = 0;
+  let moving = false;
+  for (const key in target) {
+    const distance = target[key] - shown[key];
+    if (still.matches || Math.abs(distance) < .001) shown[key] = target[key];
+    else {
+      shown[key] += distance * .18;
+      moving = true;
+    }
+  }
+  draw(shown.time, shown.x, shown.y);
+  if (moving) wake();
+}
+function wake() {
+  if (draw && !frame) frame = requestAnimationFrame(render);
+}
+
+const formatMoney = (n) => new Intl.NumberFormat("en", { style: "currency", currency: current.currency, maximumFractionDigits: 0 }).format(n);
+
+function showDay() {
+  const day = +$("slider").value;
+  const { left, nights } = calculate(current);
+  // Sunset falls when the money runs out. A covered month never gets that far.
+  target.time = nights === 30 ? (day - 1) / 29 * .6 : nights === 0 ? 1.3 : Math.min(1.3, (day - 1) / nights);
+  const text = `Day ${day}: ${day <= nights ? "covered" : `${formatMoney(current.costs * day / 30 - left)} short`}`;
+  $("day").textContent = text;
+  $("slider").setAttribute("aria-valuetext", text);
+  wake();
+}
+
+let playing = 0;
+function playMonth() {
+  const start = performance.now();
+  const tick = (now) => {
+    $("slider").value = Math.min(30, 1 + Math.max(0, now - start) / 170);
+    showDay();
+    playing = +$("slider").value < 30 ? requestAnimationFrame(tick) : 0;
+  };
+  playing = requestAnimationFrame(tick);
+}
+$("slider").oninput = showDay;
+$("slider").onpointerdown = $("slider").onkeydown = () => cancelAnimationFrame(playing);
+
+function show(answers, shared) {
+  current = answers;
+  const { left, nights, gap } = calculate(answers);
+  $("verdict").textContent = nights === 30 ? "All 30 days" : nights === 0 ? "Not one day" : nights === 1 ? "1 day" : `${nights} days`;
+  $("verdict-note").textContent = "covered without Airbnb";
+  $("left").textContent = formatMoney(left);
+  $("left-note").textContent = `left of your ${formatMoney(answers.income)} a month`;
+  $("balance").textContent = formatMoney(gap || left - answers.costs);
+  $("balance-note").textContent = `${gap ? "short of" : "left after"} ${formatMoney(answers.costs)} in costs`;
+  document.querySelectorAll(".step").forEach((card) => card.remove());
+  $("month").before(...steps(answers, formatMoney).map((step) => {
+    const card = Object.assign(document.createElement("section"), { className: "step" });
+    card.append(
+      Object.assign(document.createElement("h2"), { textContent: step.title }),
+      Object.assign(document.createElement("p"), { textContent: step.body }));
+    if (step.cta) {
+      const a = Object.assign(document.createElement("a"), { className: "button", href: "https://www.lodgify.com/", target: "_blank", rel: "noopener", textContent: "Try Lodgify" });
+      a.onclick = () => track("lodgify-click");
+      card.append(a);
+    }
+    return card;
+  }));
+  $("intro").hidden = form.hidden = true;
+  $("cards").hidden = false;
+  $("edit").hidden = $("send").hidden = shared;
+  $("shared").hidden = !shared;
+  document.body.classList.add("month");
+  scrollTo(0, 0);
+  $("slider").value = 1;
+  showDay();
+  if (!still.matches) playMonth();
+}
+
+function showForm() {
+  cancelAnimationFrame(playing);
+  current = null;
+  $("intro").hidden = form.hidden = false;
+  $("cards").hidden = $("edit").hidden = $("link").hidden = true;
+  $("status").textContent = "The link holds your figures, so anyone who has it can read them.";
+  document.body.classList.remove("month");
+  target.time = 0;
+  wake();
+  $("income").focus();
+}
+$("edit").onclick = showForm;
+
+form.onsubmit = (event) => {
+  event.preventDefault();
+  show(decode(encode(Object.fromEntries(new FormData(form)))), false);
+  track("complete");
+  $("verdict").focus({ preventScroll: true });
+};
+
+$("share-plan").onclick = async () => {
+  const url = `${location.href.split("#")[0]}#${encode(current)}`;
+  try {
+    if (navigator.share) await navigator.share({ title: "Our 30 days without Airbnb", url });
+    else {
+      await navigator.clipboard.writeText(url);
+      $("status").textContent = "Link copied.";
+    }
+    track("share");
+  } catch (error) {
+    if (error.name === "AbortError") return;
+    $("status").textContent = "Copy this link:";
+    $("link").value = url;
+    $("link").hidden = false;
+    $("link").select();
+    track("share");
+  }
+};
+
+$("own").onclick = () => {
+  track("shared-start");
+  history.replaceState(null, "", location.pathname + location.search);
+  showForm();
+};
+
+const received = decode(location.hash.slice(1));
+if (received) {
+  show(received, true);
+  track("shared-open");
+}
+addEventListener("resize", wake);
+addEventListener("pointermove", (event) => {
+  if (event.pointerType !== "mouse" || still.matches) return;
+  target.x = event.clientX / innerWidth * 2 - 1;
+  target.y = 1 - event.clientY / innerHeight * 2;
+  wake();
+}, { passive: true });
+wake();
+window.onhashchange = () => location.reload();
+</script>
+</body>
+</html>
